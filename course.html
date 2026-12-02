@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sagora · Course Player</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* ===== RESET & BASE ===== */
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background:#F8FAFC; color:#1E293B; line-height:1.5; }
+
+        :root {
+            --primary:#2563EB;
+            --primary-light:#DBEAFE;
+            --neutral-bg:#F8FAFC;
+            --neutral-card:#FFFFFF;
+            --neutral-border:#E2E8F0;
+            --text-main:#1E293B;
+            --text-muted:#64748B;
+            --success:#10B981;
+            --warning:#F59E0B;
+            --danger:#EF4444;
+            --radius-md:12px;
+            --radius-sm:8px;
+            --shadow-sm:0 1px 3px rgba(0,0,0,0.04);
+            --shadow-md:0 4px 12px rgba(0,0,0,0.05);
+            --shadow-lg:0 20px 60px rgba(0,0,0,0.2);
+        }
+
+        h1,h2,h3,h4 { font-weight:600; letter-spacing:-0.02em; }
+        a { text-decoration:none; color:var(--primary); }
+        button { cursor:pointer; font-family:inherit; }
+
+        /* ===== NAVBAR ===== */
+        .navbar {
+            display:flex; align-items:center; justify-content:space-between;
+            background:#FFFFFF; padding:16px 40px;
+            border-bottom:1px solid var(--neutral-border);
+            position:sticky; top:0; z-index:100;
+        }
+        .nav-left { display:flex; align-items:center; gap:40px; }
+        .logo { font-weight:700; font-size:1.6rem; color:var(--primary); letter-spacing:-0.5px; }
+        .nav-links { display:flex; gap:28px; }
+        .nav-links a {
+            color:var(--text-muted); font-weight:500; font-size:0.95rem;
+            padding:4px 0; transition:color 0.2s; cursor:pointer;
+            border-bottom:2px solid transparent;
+        }
+        .nav-links a.active { color:var(--primary); border-bottom-color:var(--primary); }
+        .nav-links a:hover { color:var(--primary); }
+        .nav-search {
+            display:flex; align-items:center; background:var(--neutral-bg);
+            border:1px solid var(--neutral-border); border-radius:40px; padding:8px 18px;
+            width:340px; gap:10px;
+        }
+        .nav-search i { color:var(--text-muted); font-size:0.9rem; }
+        .nav-search input { border:none; background:transparent; outline:none; font-size:0.9rem; width:100%; color:var(--text-main); }
+        .nav-search input::placeholder { color:var(--text-muted); }
+        .nav-right { display:flex; align-items:center; gap:22px; }
+        .nav-right i { font-size:1.2rem; color:var(--text-main); cursor:pointer; transition:color 0.2s; }
+        .nav-right i:hover { color:var(--primary); }
+        .avatar {
+            width:36px; height:36px; background:#1E293B; color:white; border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+            font-weight:600; font-size:0.9rem; cursor:pointer;
+        }
+
+        /* ===== PLAYER LAYOUT ===== */
+        .player-layout {
+            display:grid;
+            grid-template-columns:300px 1fr 180px;
+            gap:24px;
+            padding:32px 40px 60px;
+            max-width:1440px;
+            margin:0 auto;
+        }
+
+        /* ===== LEFT SIDEBAR ===== */
+        .player-sidebar {
+            background:var(--neutral-card);
+            border-radius:var(--radius-md);
+            border:1px solid var(--neutral-border);
+            padding:24px;
+            box-shadow:var(--shadow-sm);
+            height:fit-content;
+            position:sticky;
+            top:100px;
+        }
+        .player-sidebar h3 {
+            font-size:1rem;
+            margin-bottom:20px;
+            color:var(--text-main);
+        }
+
+        .module-group { margin-bottom:16px; }
+
+        .module-header {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            padding:10px 8px;
+            font-weight:600;
+            font-size:0.9rem;
+            color:var(--text-main);
+            border-bottom:1px solid var(--neutral-border);
+            margin-bottom:4px;
+            cursor:pointer;
+            border-radius:var(--radius-sm);
+            transition:background 0.2s;
+            user-select:none;
+        }
+        .module-header:hover { background:var(--neutral-bg); }
+        .module-header i {
+            font-size:0.8rem;
+            color:var(--text-muted);
+            transition:transform 0.3s;
+        }
+        .module-group.collapsed .module-header i {
+            transform:rotate(-90deg);
+        }
+        .module-group.collapsed .lesson-list {
+            display:none;
+        }
+
+        .lesson-list { overflow:hidden; }
+
+        .lesson-item {
+            display:flex;
+            align-items:center;
+            gap:12px;
+            padding:10px 12px;
+            border-radius:var(--radius-sm);
+            margin-bottom:2px;
+            cursor:pointer;
+            transition:background 0.2s, color 0.2s;
+            position:relative;
+        }
+        .lesson-item:hover { background:var(--neutral-bg); }
+        .lesson-item.active {
+            background:var(--primary-light);
+            color:var(--primary);
+        }
+        .lesson-item i {
+            font-size:0.9rem;
+            width:20px;
+            text-align:center;
+            flex-shrink:0;
+        }
+        .lesson-item .check { color:var(--success); }
+        .lesson-item .play { color:var(--primary); }
+        .lesson-item .circle { color:var(--text-muted); }
+        .lesson-item span {
+            font-size:0.85rem;
+            font-weight:500;
+        }
+        .lesson-item .duration-tag {
+            margin-left:auto;
+            font-size:0.7rem;
+            color:var(--text-muted);
+            background:var(--neutral-card);
+            padding:1px 8px;
+            border-radius:20px;
+            border:1px solid var(--neutral-border);
+        }
+        .lesson-item.active .duration-tag {
+            border-color:var(--primary);
+            color:var(--primary);
+        }
+
+        /* ===== CENTER: VIDEO PLAYER ===== */
+        .player-main {
+            background:var(--neutral-card);
+            border-radius:var(--radius-md);
+            border:1px solid var(--neutral-border);
+            padding:24px;
+            box-shadow:var(--shadow-sm);
+        }
+
+        /* Main view (video + tabs + lesson) */
+        .main-view { display:block; }
+        .main-view.hidden { display:none; }
+
+        /* Leaderboard view */
+        .leaderboard-view { display:none; }
+        .leaderboard-view.active { display:block; }
+
+        /* Chat view */
+        .chat-view { display:none; }
+        .chat-view.active { display:flex; flex-direction:column; height:100%; min-height:500px; }
+
+        .video-container {
+            position:relative;
+            width:100%;
+            aspect-ratio:16/9;
+            background:#1E293B;
+            border-radius:var(--radius-sm);
+            overflow:hidden;
+            margin-bottom:20px;
+        }
+        .video-container img {
+            width:100%;
+            height:100%;
+            object-fit:cover;
+            position:absolute;
+            top:0;
+            left:0;
+        }
+        .video-overlay {
+            position:absolute;
+            top:0;
+            left:0;
+            right:0;
+            bottom:0;
+            background:rgba(0,0,0,0.3);
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            cursor:pointer;
+            transition:background 0.2s;
+        }
+        .video-overlay:hover { background:rgba(0,0,0,0.45); }
+        .video-overlay .play-btn {
+            width:64px;
+            height:64px;
+            background:var(--primary);
+            border-radius:50%;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            color:white;
+            font-size:1.6rem;
+            transition:transform 0.2s, background 0.2s;
+        }
+        .video-overlay .play-btn:hover {
+            transform:scale(1.08);
+            background:#1D4ED8;
+        }
+        .video-overlay.playing .play-btn {
+            opacity:0;
+            pointer-events:none;
+        }
+
+        .video-controls {
+            position:absolute;
+            bottom:0;
+            left:0;
+            right:0;
+            padding:12px 16px;
+            background:linear-gradient(transparent, rgba(0,0,0,0.7));
+            display:flex;
+            align-items:center;
+            gap:12px;
+            color:white;
+            font-size:0.8rem;
+        }
+        .video-controls .progress-bar {
+            flex:1;
+            height:4px;
+            background:rgba(255,255,255,0.3);
+            border-radius:4px;
+            position:relative;
+            cursor:pointer;
+        }
+        .video-controls .progress-bar .fill {
+            width:15%;
+            height:100%;
+            background:var(--danger);
+            border-radius:4px;
+            position:relative;
+            transition:width 0.3s;
+        }
+        .video-controls .progress-bar .fill::after {
+            content:'';
+            position:absolute;
+            right:-5px;
+            top:-4px;
+            width:12px;
+            height:12px;
+            background:var(--danger);
+            border-radius:50%;
+            border:2px solid white;
+        }
+        .video-controls .time { font-weight:500; }
+        .video-controls .spacer { flex:1; }
+        .video-controls i {
+            cursor:pointer;
+            font-size:0.9rem;
+            opacity:0.8;
+            transition:opacity 0.2s;
+        }
+        .video-controls i:hover { opacity:1; }
+
+        /* ===== TABS ===== */
+        .player-tabs {
+            display:flex;
+            gap:28px;
+            border-bottom:1px solid var(--neutral-border);
+            margin-bottom:20px;
+        }
+        .player-tabs a {
+            padding:10px 0;
+            font-size:0.9rem;
+            font-weight:500;
+            color:var(--text-muted);
+            text-decoration:none;
+            border-bottom:2px solid transparent;
+            cursor:pointer;
+            transition:color 0.2s, border-color 0.2s;
+        }
+        .player-tabs a:hover { color:var(--text-main); }
+        .player-tabs a.active {
+            color:var(--primary);
+            border-bottom-color:var(--primary);
+        }
+
+        /* Tab content panels */
+        .tab-panel { display:none; }
+        .tab-panel.active { display:block; }
+
+        .lesson-content h2 {
+            font-size:1.3rem;
+            margin-bottom:10px;
+            color:var(--text-main);
+        }
+        .lesson-content p {
+            font-size:0.95rem;
+            color:var(--text-muted);
+            line-height:1.7;
+            margin-bottom:20px;
+        }
+
+        /* Lesson navigation buttons */
+        .lesson-nav {
+            display:flex;
+            justify-content:space-between;
+            gap:16px;
+            margin-top:24px;
+            padding-top:20px;
+            border-top:1px solid var(--neutral-border);
+        }
+        .nav-btn {
+            display:flex;
+            align-items:center;
+            gap:10px;
+            padding:12px 20px;
+            border-radius:40px;
+            font-weight:500;
+            font-size:0.9rem;
+            border:1px solid var(--neutral-border);
+            background:var(--neutral-card);
+            color:var(--text-main);
+            transition:all 0.2s;
+        }
+        .nav-btn:hover:not(:disabled) {
+            background:var(--primary-light);
+            border-color:var(--primary);
+            color:var(--primary);
+        }
+        .nav-btn:disabled {
+            opacity:0.4;
+            cursor:not-allowed;
+        }
+        .nav-btn.next {
+            background:var(--primary);
+            color:white;
+            border-color:var(--primary);
+        }
+        .nav-btn.next:hover:not(:disabled) {
+            background:#1D4ED8;
+            color:white;
+        }
+        .nav-btn i { font-size:0.8rem; }
+
+        /* Resources tab */
+        .resource-list { display:flex; flex-direction:column; gap:10px; }
+        .resource-item {
+            display:flex;
+            align-items:center;
+            gap:14px;
+            padding:14px 16px;
+            background:var(--neutral-bg);
+            border:1px solid var(--neutral-border);
+            border-radius:var(--radius-sm);
+            cursor:pointer;
+            transition:background 0.2s, border-color 0.2s;
+        }
+        .resource-item:hover {
+            background:var(--primary-light);
+            border-color:var(--primary);
+        }
+        .resource-item i {
+            color:var(--primary);
+            font-size:1.1rem;
+            width:20px;
+            text-align:center;
+        }
+        .resource-item .res-info { flex:1; }
+        .resource-item .res-info h4 { font-size:0.9rem; margin-bottom:2px; }
+        .resource-item .res-info span { font-size:0.75rem; color:var(--text-muted); }
+        .resource-item .download { color:var(--text-muted); font-size:0.9rem; }
+
+        /* Discussion tab */
+        .discussion-list { display:flex; flex-direction:column; gap:16px; }
+        .discussion-item {
+            display:flex; gap:12px; padding:16px;
+            background:var(--neutral-bg); border-radius:var(--radius-sm);
+            border:1px solid var(--neutral-border);
+        }
+        .discussion-item .disc-avatar {
+            width:36px; height:36px; border-radius:50%;
+            background:var(--primary-light); color:var(--primary);
+            display:flex; align-items:center; justify-content:center;
+            font-weight:600; font-size:0.8rem; flex-shrink:0;
+        }
+        .discussion-item .disc-body { flex:1; }
+        .discussion-item .disc-body h4 { font-size:0.9rem; margin-bottom:4px; }
+        .discussion-item .disc-body p { font-size:0.85rem; color:var(--text-muted); margin-bottom:8px; }
+        .discussion-item .disc-meta { display:flex; gap:16px; font-size:0.75rem; color:var(--text-muted); }
+        .discussion-item .disc-meta i { margin-right:4px; }
+
+        /* ===== LEADERBOARD VIEW ===== */
+        .lb-header {
+            background:var(--primary);
+            border-radius:var(--radius-md);
+            padding:24px 28px;
+            color:white;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-bottom:20px;
+        }
+        .lb-header h2 { font-size:1.3rem; color:white; }
+        .lb-header p { color:var(--primary-light); font-size:0.85rem; }
+        .lb-header .trophy { font-size:2.4rem; opacity:0.85; }
+
+        .lb-top-row {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-bottom:16px;
+            flex-wrap:wrap;
+            gap:12px;
+        }
+        .lb-tabs { display:flex; gap:24px; border-bottom:1px solid var(--neutral-border); }
+        .lb-tabs a {
+            padding:8px 0;
+            font-size:0.9rem;
+            font-weight:500;
+            color:var(--text-muted);
+            border-bottom:2px solid transparent;
+            cursor:pointer;
+            transition:color 0.2s;
+        }
+        .lb-tabs a.active { color:var(--primary); border-bottom-color:var(--primary); }
+        .lb-tabs a:hover { color:var(--text-main); }
+
+        .lb-filter {
+            padding:8px 16px;
+            border-radius:40px;
+            border:1px solid var(--neutral-border);
+            background:var(--neutral-bg);
+            font-size:0.85rem;
+            outline:none;
+            color:var(--text-main);
+            cursor:pointer;
+        }
+
+        .lb-table { width:100%; border-collapse:collapse; }
+        .lb-table th {
+            text-align:left;
+            padding:12px 16px;
+            font-size:0.78rem;
+            color:var(--text-muted);
+            font-weight:600;
+            border-bottom:1px solid var(--neutral-border);
+            text-transform:uppercase;
+            letter-spacing:0.4px;
+        }
+        .lb-table td {
+            padding:14px 16px;
+            font-size:0.9rem;
+            border-bottom:1px solid var(--neutral-border);
+            color:var(--text-main);
+        }
+        .lb-table tr:hover td { background:var(--neutral-bg); }
+        .lb-table .rank { font-weight:600; color:var(--text-muted); width:50px; }
+        .lb-table .rank.gold { color:#D97706; }
+        .lb-table .rank.silver { color:#64748B; }
+        .lb-table .rank.bronze { color:#B45309; }
+        .lb-table .badges { color:var(--warning); letter-spacing:2px; font-size:1rem; }
+        .lb-table .learner { display:flex; align-items:center; gap:10px; }
+        .lb-table .learner .mini-avatar {
+            width:28px; height:28px; border-radius:50%;
+            background:var(--primary-light); color:var(--primary);
+            display:flex; align-items:center; justify-content:center;
+            font-size:0.7rem; font-weight:600;
+        }
+        .lb-back-btn {
+            display:inline-flex;
+            align-items:center;
+            gap:8px;
+            padding:8px 18px;
+            border-radius:40px;
+            border:1px solid var(--neutral-border);
+            background:var(--neutral-card);
+            color:var(--text-main);
+            font-size:0.85rem;
+            font-weight:500;
+            margin-bottom:16px;
+            transition:all 0.2s;
+        }
+        .lb-back-btn:hover {
+            background:var(--primary-light);
+            border-color:var(--primary);
+            color:var(--primary);
+        }
+
+        /* =====================================================
+           CHAT VIEW (Ask in Group) — with Chat / Voice Chat tabs
+           ===================================================== */
+        .chat-header-bar {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            padding-bottom:16px;
+            border-bottom:1px solid var(--neutral-border);
+            margin-bottom:16px;
+        }
+        .chat-header-bar h3 { font-size:1.15rem; }
+        .chat-header-bar .member-count {
+            font-size:0.8rem;
+            color:var(--text-muted);
+            background:var(--neutral-bg);
+            padding:4px 12px;
+            border-radius:20px;
+            border:1px solid var(--neutral-border);
+        }
+
+        /* Inner tabs (Chat / Voice chat) */
+        .chat-inner-tabs {
+            display:flex;
+            gap:28px;
+            border-bottom:1px solid var(--neutral-border);
+            margin-bottom:20px;
+        }
+        .chat-inner-tabs a {
+            padding:10px 0;
+            font-size:0.9rem;
+            font-weight:500;
+            color:var(--text-muted);
+            border-bottom:2px solid transparent;
+            cursor:pointer;
+            transition:color 0.2s, border-color 0.2s;
+        }
+        .chat-inner-tabs a.active {
+            color:var(--primary);
+            border-bottom-color:var(--primary);
+        }
+        .chat-inner-tabs a:hover { color:var(--text-main); }
+
+        /* Panels */
+        .chat-panel { display:none; }
+        .chat-panel.active { display:flex; flex-direction:column; flex:1; }
+
+        /* Text chat panel */
+        .chat-text-area {
+            flex:1;
+            display:flex;
+            flex-direction:column;
+            min-height:0;
+        }
+
+        .chat-messages-scroll {
+            flex:1;
+            overflow-y:auto;
+            padding-right:8px;
+            display:flex;
+            flex-direction:column;
+            gap:14px;
+            max-height:380px;
+            margin-bottom:12px;
+        }
+        .chat-messages-scroll::-webkit-scrollbar { width:6px; }
+        .chat-messages-scroll::-webkit-scrollbar-thumb {
+            background:var(--neutral-border); border-radius:4px;
+        }
+
+        .chat-msg { display:flex; gap:10px; max-width:80%; }
+        .chat-msg.self { align-self:flex-end; flex-direction:row-reverse; }
+        .chat-msg .chat-avatar {
+            width:32px; height:32px; border-radius:50%;
+            background:var(--primary-light); color:var(--primary);
+            display:flex; align-items:center; justify-content:center;
+            font-size:0.72rem; font-weight:600; flex-shrink:0;
+        }
+        .chat-msg.self .chat-avatar { background:var(--primary); color:white; }
+        .chat-msg .chat-bubble {
+            background:var(--neutral-bg);
+            border:1px solid var(--neutral-border);
+            border-radius:var(--radius-sm);
+            padding:10px 14px;
+            font-size:0.9rem;
+            color:var(--text-main);
+        }
+        .chat-msg.self .chat-bubble {
+            background:var(--primary-light);
+            border-color:var(--primary);
+        }
+        .chat-msg .chat-meta {
+            font-size:0.68rem;
+            color:var(--text-muted);
+            margin-bottom:4px;
+        }
+
+        .chat-input-bar {
+            display:flex;
+            align-items:center;
+            gap:10px;
+            padding-top:12px;
+            border-top:1px solid var(--neutral-border);
+        }
+        .chat-input-bar .attach-icon {
+            color:var(--text-muted);
+            font-size:1rem;
+            cursor:pointer;
+        }
+        .chat-input-bar input {
+            flex:1;
+            padding:12px 18px;
+            border-radius:40px;
+            border:1px solid var(--neutral-border);
+            background:var(--neutral-bg);
+            font-size:0.9rem;
+            outline:none;
+            transition:border-color 0.2s;
+        }
+        .chat-input-bar input:focus { border-color:var(--primary); }
+        .chat-input-bar .send-btn {
+            width:44px; height:44px;
+            border-radius:50%;
+            border:none;
+            background:var(--primary);
+            color:white;
+            font-size:1rem;
+            display:flex; align-items:center; justify-content:center;
+            transition:background 0.2s;
+        }
+        .chat-input-bar .send-btn:hover { background:#1D4ED8; }
+
+        /* =====================================================
+           VOICE CHAT PANEL (Live Members)
+           ===================================================== */
+        .voice-panel {
+            display:none;
+            flex-direction:column;
+            flex:1;
+        }
+        .voice-panel.active { display:flex; }
+
+        .live-grid {
+            display:grid;
+            grid-template-columns:1fr 1fr;
+            gap:16px;
+            margin-bottom:20px;
+        }
+        .live-card {
+            border-radius:var(--radius-md);
+            aspect-ratio:16/10;
+            display:flex;
+            flex-direction:column;
+            justify-content:space-between;
+            padding:16px;
+            color:white;
+            position:relative;
+            overflow:hidden;
+        }
+        .live-card .user-icon {
+            width:56px;
+            height:56px;
+            border-radius:50%;
+            border:2px solid white;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-size:1.5rem;
+            margin:0 auto;
+            margin-top:20px;
+            background:rgba(255,255,255,0.2);
+        }
+        .live-card .name {
+            font-size:0.85rem;
+            font-weight:500;
+        }
+        .live-card .mute {
+            position:absolute;
+            top:12px;
+            right:12px;
+            font-size:0.9rem;
+            background:rgba(0,0,0,0.25);
+            width:28px; height:28px;
+            border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+        }
+        .live-card.blue { background:linear-gradient(135deg,#1E3A8A,#2563EB); }
+        .live-card.purple { background:linear-gradient(135deg,#4C1D95,#7C3AED); }
+        .live-card.green { background:linear-gradient(135deg,#065F46,#10B981); }
+        .live-card.red { background:linear-gradient(135deg,#7F1D1D,#EF4444); }
+
+        .live-controls {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            background:var(--neutral-bg);
+            border-radius:var(--radius-md);
+            padding:12px 20px;
+            border:1px solid var(--neutral-border);
+            margin-top:auto;
+        }
+        .live-controls .pages {
+            display:flex;
+            gap:8px;
+            align-items:center;
+        }
+        .live-controls .pages span {
+            width:32px;
+            height:32px;
+            border-radius:var(--radius-sm);
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-size:0.85rem;
+            cursor:pointer;
+            transition:background 0.2s;
+        }
+        .live-controls .pages span.active {
+            background:var(--primary);
+            color:white;
+        }
+        .live-controls .pages span:not(.active):not(.arrow) {
+            background:var(--neutral-card);
+            border:1px solid var(--neutral-border);
+        }
+        .live-controls .pages span:hover:not(.active) { background:var(--primary-light); }
+        .live-controls .pages span.arrow { color:var(--text-muted); }
+        .live-controls .btns { display:flex; gap:8px; }
+        .live-controls .btns button {
+            border:none;
+            border-radius:50%;
+            width:40px;
+            height:40px;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-size:1rem;
+            transition:transform 0.15s, background 0.2s;
+        }
+        .live-controls .btns button:hover { transform:scale(1.06); }
+        .live-controls .btns .chat-btn {
+            background:var(--neutral-card);
+            border:1px solid var(--neutral-border);
+            color:var(--text-main);
+        }
+        .live-controls .btns .chat-btn:hover {
+            background:var(--primary-light);
+            color:var(--primary);
+        }
+        .live-controls .btns .end-btn {
+            background:var(--danger);
+            color:white;
+        }
+
+        /* ===== RIGHT: ACTIONS ===== */
+        .player-actions {
+            display:flex;
+            flex-direction:column;
+            gap:12px;
+            height:fit-content;
+            position:sticky;
+            top:100px;
+        }
+        .action-btn {
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            gap:8px;
+            padding:24px 12px;
+            border-radius:var(--radius-md);
+            background:var(--neutral-card);
+            border:1px solid var(--neutral-border);
+            cursor:pointer;
+            transition:all 0.2s;
+            box-shadow:var(--shadow-sm);
+        }
+        .action-btn:hover {
+            background:var(--primary-light);
+            border-color:var(--primary);
+            transform:translateY(-2px);
+        }
+        .action-btn:active { transform:translateY(0); }
+        .action-btn i {
+            font-size:1.4rem;
+            color:var(--text-main);
+            transition:color 0.2s;
+        }
+        .action-btn:hover i { color:var(--primary); }
+        .action-btn span {
+            font-size:0.8rem;
+            font-weight:500;
+            color:var(--text-main);
+            text-align:center;
+        }
+        .action-btn.active {
+            background:var(--primary-light);
+            border-color:var(--primary);
+        }
+        .action-btn.active i,
+        .action-btn.active span { color:var(--primary); }
+
+        /* ===== MODAL (Resources popup) ===== */
+        .modal-overlay {
+            position:fixed;
+            top:0; left:0; right:0; bottom:0;
+            background:rgba(15,23,42,0.6);
+            backdrop-filter:blur(2px);
+            display:none;
+            align-items:center;
+            justify-content:center;
+            z-index:1000;
+            padding:24px;
+        }
+        .modal-overlay.open { display:flex; }
+        .modal {
+            background:var(--neutral-card);
+            border-radius:var(--radius-md);
+            width:100%;
+            max-width:480px;
+            box-shadow:var(--shadow-lg);
+            overflow:hidden;
+            animation:modalIn 0.2s ease;
+        }
+        @keyframes modalIn {
+            from { opacity:0; transform:scale(0.96) translateY(8px); }
+            to { opacity:1; transform:scale(1) translateY(0); }
+        }
+        .modal-header {
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            padding:20px 24px;
+            border-bottom:1px solid var(--neutral-border);
+        }
+        .modal-header h3 { font-size:1.1rem; }
+        .modal-close {
+            background:none;
+            border:none;
+            font-size:1.2rem;
+            color:var(--text-muted);
+            cursor:pointer;
+            width:32px; height:32px;
+            border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+            transition:background 0.2s;
+        }
+        .modal-close:hover { background:var(--neutral-bg); }
+        .modal-body { padding:20px 24px; }
+        .modal-body .resource-item { margin-bottom:10px; }
+
+        /* ===== TOAST ===== */
+        .toast {
+            position:fixed;
+            bottom:32px;
+            left:50%;
+            transform:translateX(-50%) translateY(20px);
+            background:#1E293B;
+            color:white;
+            padding:12px 24px;
+            border-radius:40px;
+            font-size:0.85rem;
+            font-weight:500;
+            opacity:0;
+            pointer-events:none;
+            transition:opacity 0.3s, transform 0.3s;
+            z-index:2000;
+            display:flex;
+            align-items:center;
+            gap:10px;
+            box-shadow:var(--shadow-lg);
+        }
+        .toast.show {
+            opacity:1;
+            transform:translateX(-50%) translateY(0);
+        }
+        .toast i { color:var(--success); }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width:1200px) {
+            .player-layout { grid-template-columns:260px 1fr; }
+            .player-actions {
+                grid-column:1 / -1;
+                flex-direction:row;
+                justify-content:center;
+                position:static;
+            }
+            .action-btn { flex:1; max-width:200px; }
+        }
+        @media (max-width:1024px) {
+            .player-layout { grid-template-columns:1fr; padding:24px 24px 40px; }
+            .player-sidebar { position:static; }
+            .player-actions { flex-direction:row; flex-wrap:wrap; }
+            .action-btn { min-width:120px; }
+        }
+        @media (max-width:768px) {
+            .navbar { padding:12px 20px; flex-wrap:wrap; gap:12px; }
+            .nav-left { gap:20px; }
+            .nav-search { width:100%; order:3; }
+            .player-layout { padding:16px; gap:16px; }
+            .video-overlay .play-btn { width:48px; height:48px; font-size:1.2rem; }
+            .action-btn { padding:16px 8px; }
+            .action-btn i { font-size:1.1rem; }
+            .action-btn span { font-size:0.7rem; }
+            .lesson-nav { flex-direction:column; }
+            .nav-btn { justify-content:center; }
+            .lb-table th, .lb-table td { padding:10px 8px; font-size:0.8rem; }
+            .lb-table .badges { font-size:0.85rem; }
+            .live-grid { grid-template-columns:1fr; }
+            .chat-messages-scroll { max-height:260px; }
+        }
+        button:focus-visible, a:focus-visible, input:focus-visible {
+            outline:2px solid var(--primary); outline-offset:2px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== NAVBAR ===== -->
+    <nav class="navbar">
+        <div class="nav-left">
+            <div class="logo">SAGORA</div>
+            <div class="nav-links">
+                <a href="index.html">Explore</a>
+                <a href="my-learning.html" class="active">My learning</a>
+            </div>
+        </div>
+        <div class="nav-search">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="Search courses, topics...">
+        </div>
+        <div class="nav-right">
+            <i class="fas fa-trophy" title="Leaderboard" onclick="showLeaderboard()"></i>
+            <i class="fas fa-question-circle" title="Help"></i>
+            <i class="fas fa-bell" title="Notifications"></i>
+            <div class="avatar">PS</div>
+        </div>
+    </nav>
+
+    <!-- ===== PLAYER LAYOUT ===== -->
+    <div class="player-layout">
+
+        <!-- ========== LEFT: COURSE CONTENT ========== -->
+        <aside class="player-sidebar">
+            <a href="my-learning.html" class="back-btn" style="padding: 8px;border: 1px solid var(--primary); border-radius: 999px;">Back to My Learning</a>
+            <h3 style="margin-top: 12px;">Course Content</h3>
+
+            <!-- Module 1 -->
+            <div class="module-group" id="module1">
+                <div class="module-header" onclick="toggleModule('module1')">
+                    <span>Module_1 · Foundations</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="lesson-list">
+                    <div class="lesson-item" data-index="0" onclick="selectLesson(0, this)">
+                        <i class="fas fa-check-circle check"></i>
+                        <span>Introduction to UI/UX</span>
+                        <span class="duration-tag">5:12</span>
+                    </div>
+                    <div class="lesson-item active" data-index="1" onclick="selectLesson(1, this)">
+                        <i class="fas fa-play-circle play"></i>
+                        <span>Buttons & Inputs</span>
+                        <span class="duration-tag">12:45</span>
+                    </div>
+                    <div class="lesson-item" data-index="2" onclick="selectLesson(2, this)">
+                        <i class="far fa-circle circle"></i>
+                        <span>Forms & Validation</span>
+                        <span class="duration-tag">9:30</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Module 2 -->
+            <div class="module-group collapsed" id="module2">
+                <div class="module-header" onclick="toggleModule('module2')">
+                    <span>Module_2 · Wireframing</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="lesson-list">
+                    <div class="lesson-item" data-index="3" onclick="selectLesson(3, this)">
+                        <i class="far fa-circle circle"></i>
+                        <span>Low-Fidelity Sketching</span>
+                        <span class="duration-tag">8:15</span>
+                    </div>
+                    <div class="lesson-item" data-index="4" onclick="selectLesson(4, this)">
+                        <i class="far fa-circle circle"></i>
+                        <span>Grids & Layout</span>
+                        <span class="duration-tag">11:20</span>
+                    </div>
+                    <div class="lesson-item" data-index="5" onclick="selectLesson(5, this)">
+                        <i class="far fa-circle circle"></i>
+                        <span>Digital Wireframing</span>
+                        <span class="duration-tag">14:05</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Module 3 -->
+            <div class="module-group collapsed" id="module3">
+                <div class="module-header" onclick="toggleModule('module3')">
+                    <span>Module_3 · Prototyping</span>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="lesson-list">
+                    <div class="lesson-item" data-index="6" onclick="selectLesson(6, this)">
+                        <i class="far fa-circle circle"></i>
+                        <span>Prototyping Basics</span>
+                        <span class="duration-tag">10:00</span>
+                    </div>
+                    <div class="lesson-item" data-index="7" onclick="selectLesson(7, this)">
+                        <i class="far fa-circle circle"></i>
+                        <span>Usability Testing</span>
+                        <span class="duration-tag">13:40</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ========== CENTER: VIDEO / LEADERBOARD / CHAT ========== -->
+        <main class="player-main">
+
+            <!-- ===== MAIN VIEW (video + tabs + lesson) ===== -->
+            <div class="main-view" id="mainView">
+                <div class="video-container">
+                    <img src="https://images.unsplash.com/photo-1509062522246-3755977927d7?ixlib=rb-4.0.3&auto=format&fit=crop&w=1200&q=80" alt="Course video">
+                    <div class="video-overlay" id="videoOverlay" onclick="toggleVideo()">
+                        <div class="play-btn"><i class="fas fa-play" id="playIcon"></i></div>
+                    </div>
+                    <div class="video-controls">
+                        <i class="fas fa-play"></i>
+                        <span class="time">0:00 / 12:45</span>
+                        <div class="progress-bar">
+                            <div class="fill"></div>
+                        </div>
+                        <i class="fas fa-volume-up"></i>
+                        <i class="fas fa-expand"></i>
+                    </div>
+                </div>
+
+                <div class="player-tabs">
+                    <a href="#" class="active" onclick="switchTab('about', this)">About</a>
+                    <a href="#" onclick="switchTab('resources', this)">Resources</a>
+                    <a href="#" onclick="switchTab('discussion', this)">Discussion</a>
+                </div>
+
+                <!-- Tab: About -->
+                <div class="tab-panel active" id="tab-about">
+                    <div class="lesson-content">
+                        <h2 id="lessonTitle">Welcome to the Course</h2>
+                        <p id="lessonDesc">In this module, we'll explore the basics of UI/UX design and understand the core principles.</p>
+                    </div>
+                    <div class="lesson-nav">
+                        <button class="nav-btn" id="prevBtn" onclick="prevLesson()">
+                            <i class="fas fa-arrow-left"></i> Previous
+                        </button>
+                        <button class="nav-btn next" id="nextBtn" onclick="nextLesson()">
+                            Next <i class="fas fa-arrow-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tab: Resources -->
+                <div class="tab-panel" id="tab-resources">
+                    <div class="resource-list">
+                        <div class="resource-item" onclick="showToast('Opening PDF...')">
+                            <i class="fas fa-file-pdf"></i>
+                            <div class="res-info"><h4>Lesson Slides (PDF)</h4><span>2.4 MB · Download</span></div>
+                            <i class="fas fa-download download"></i>
+                        </div>
+                        <div class="resource-item" onclick="showToast('Opening Figma file...')">
+                            <i class="fas fa-file-image"></i>
+                            <div class="res-info"><h4>Wireframe Template (Figma)</h4><span>Open in Figma</span></div>
+                            <i class="fas fa-external-link-alt download"></i>
+                        </div>
+                        <div class="resource-item" onclick="showToast('Opening ZIP...')">
+                            <i class="fas fa-file-archive"></i>
+                            <div class="res-info"><h4>Exercise Files (ZIP)</h4><span>5.1 MB · Download</span></div>
+                            <i class="fas fa-download download"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Discussion -->
+                <div class="tab-panel" id="tab-discussion">
+                    <div class="discussion-list">
+                        <div class="discussion-item">
+                            <div class="disc-avatar">A</div>
+                            <div class="disc-body">
+                                <h4>Alex Morgan</h4>
+                                <p>How do you decide when a wireframe is "good enough" to move to prototyping?</p>
+                                <div class="disc-meta"><span><i class="fas fa-heart"></i> 12</span><span><i class="fas fa-reply"></i> 4 replies</span><span><i class="fas fa-clock"></i> 2h ago</span></div>
+                            </div>
+                        </div>
+                        <div class="discussion-item">
+                            <div class="disc-avatar">M</div>
+                            <div class="disc-body">
+                                <h4>Maya Patel</h4>
+                                <p>Great question! I usually test with 3-5 users first — if they can complete the core task, it's ready.</p>
+                                <div class="disc-meta"><span><i class="fas fa-heart"></i> 8</span><span><i class="fas fa-reply"></i> 1 reply</span><span><i class="fas fa-clock"></i> 1h ago</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== LEADERBOARD VIEW ===== -->
+            <div class="leaderboard-view" id="leaderboardView">
+                <button class="lb-back-btn" onclick="hideSubView()">
+                    <i class="fas fa-arrow-left"></i> Back to lesson
+                </button>
+
+                <div class="lb-header">
+                    <div>
+                        <h2>Course Leaderboard</h2>
+                        <p>Top learners from this course</p>
+                    </div>
+                    <div class="trophy">🏆</div>
+                </div>
+
+                <div class="lb-top-row">
+                    <div class="lb-tabs">
+                        <a href="#" class="active">Top 10</a>
+                        <a href="#" onclick="showToast('Showing your stats...')">My Stats</a>
+                    </div>
+                    <select class="lb-filter">
+                        <option>All Courses</option>
+                        <option>UI/UX Design</option>
+                        <option>Frontend React</option>
+                    </select>
+                </div>
+
+                <table class="lb-table">
+                    <thead>
+                        <tr><th>#</th><th>Learner</th><th>Points</th><th>Badges</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="rank gold">1</td>
+                            <td><div class="learner"><span class="mini-avatar">SK</span> Sarah Kim</div></td>
+                            <td><strong>1,240</strong></td>
+                            <td class="badges">🏅🏅🏅</td>
+                        </tr>
+                        <tr>
+                            <td class="rank silver">2</td>
+                            <td><div class="learner"><span class="mini-avatar">JD</span> James Doe</div></td>
+                            <td><strong>1,105</strong></td>
+                            <td class="badges">🏅🏅</td>
+                        </tr>
+                        <tr>
+                            <td class="rank bronze">3</td>
+                            <td><div class="learner"><span class="mini-avatar">PS</span> Priya Sharma <em style="font-size:0.7rem;color:var(--primary);font-style:normal;">(You)</em></div></td>
+                            <td><strong>980</strong></td>
+                            <td class="badges">🏅🏅</td>
+                        </tr>
+                        <tr>
+                            <td class="rank">4</td>
+                            <td><div class="learner"><span class="mini-avatar">MR</span> Miguel Ruiz</div></td>
+                            <td>910</td>
+                            <td class="badges">🏅</td>
+                        </tr>
+                        <tr>
+                            <td class="rank">5</td>
+                            <td><div class="learner"><span class="mini-avatar">AT</span> Aisha Thomas</div></td>
+                            <td>875</td>
+                            <td class="badges">🏅</td>
+                        </tr>
+                        <tr>
+                            <td class="rank">6</td>
+                            <td><div class="learner"><span class="mini-avatar">LC</span> Leo Chen</div></td>
+                            <td>820</td>
+                            <td class="badges">🏅</td>
+                        </tr>
+                        <tr>
+                            <td class="rank">7</td>
+                            <td><div class="learner"><span class="mini-avatar">NP</span> Nina Park</div></td>
+                            <td>790</td>
+                            <td class="badges">🏅</td>
+                        </tr>
+                        <tr>
+                            <td class="rank">8</td>
+                            <td><div class="learner"><span class="mini-avatar">OB</span> Omar Bello</div></td>
+                            <td>745</td>
+                            <td class="badges">🏅</td>
+                        </tr>
+                        <tr>
+                            <td class="rank">9</td>
+                            <td><div class="learner"><span class="mini-avatar">EK</span> Emma Klein</div></td>
+                            <td>710</td>
+                            <td class="badges">🏅</td>
+                        </tr>
+                        <tr>
+                            <td class="rank">10</td>
+                            <td><div class="learner"><span class="mini-avatar">RV</span> Raj Verma</div></td>
+                            <td>690</td>
+                            <td class="badges">🏅</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ===== CHAT VIEW (Ask in Group) with Chat / Voice Chat tabs ===== -->
+            <div class="chat-view" id="chatView">
+                <button class="lb-back-btn" onclick="hideSubView()">
+                    <i class="fas fa-arrow-left"></i> Back to lesson
+                </button>
+
+                <div class="chat-header-bar">
+                    <h3><i class="fas fa-users" style="color:var(--primary); margin-right:8px;"></i> Course Group Chat</h3>
+                    <span class="member-count">184 members</span>
+                </div>
+
+                <!-- Inner tabs: Chat / Voice chat -->
+                <div class="chat-inner-tabs">
+                    <a href="#" class="active" onclick="switchChatTab('chat', this)">Chat</a>
+                    <a href="#" onclick="switchChatTab('voice', this)">Voice chat</a>
+                </div>
+
+                <!-- Panel: Text Chat -->
+                <div class="chat-panel active" id="panel-chat">
+                    <div class="chat-text-area">
+                        <div class="chat-messages-scroll" id="chatMessages">
+                            <div class="chat-msg">
+                                <div class="chat-avatar">A</div>
+                                <div>
+                                    <div class="chat-meta">Alex Morgan · 2m ago</div>
+                                    <div class="chat-bubble">Can anyone share tips for better wireframing?</div>
+                                </div>
+                            </div>
+                            <div class="chat-msg">
+                                <div class="chat-avatar">M</div>
+                                <div>
+                                    <div class="chat-meta">Maya Patel · 1m ago</div>
+                                    <div class="chat-bubble">Use a grid system — it makes alignment so much easier!</div>
+                                </div>
+                            </div>
+                            <div class="chat-msg">
+                                <div class="chat-avatar">J</div>
+                                <div>
+                                    <div class="chat-meta">Jordan Lee · 1m ago</div>
+                                    <div class="chat-bubble">Also start low-fidelity. Don't jump into Figma too early.</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="chat-input-bar">
+                            <i class="fas fa-paperclip attach-icon"></i>
+                            <input type="text" id="chatInput" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendMessage()">
+                            <button class="send-btn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel: Voice Chat (Live Members) -->
+                <div class="chat-panel" id="panel-voice">
+                    <div class="voice-panel active">
+                        <div class="live-grid">
+                            <div class="live-card blue">
+                                <div class="mute"><i class="fas fa-microphone-slash"></i></div>
+                                <div class="user-icon"><i class="fas fa-user"></i></div>
+                                <div class="name">Alex Morgan</div>
+                            </div>
+                            <div class="live-card purple">
+                                <div class="mute"><i class="fas fa-microphone-slash"></i></div>
+                                <div class="user-icon"><i class="fas fa-user"></i></div>
+                                <div class="name">Maya Patel</div>
+                            </div>
+                            <div class="live-card green">
+                                <div class="mute"><i class="fas fa-microphone-slash"></i></div>
+                                <div class="user-icon"><i class="fas fa-user"></i></div>
+                                <div class="name">Jordan Lee</div>
+                            </div>
+                            <div class="live-card red">
+                                <div class="mute"><i class="fas fa-microphone-slash"></i></div>
+                                <div class="user-icon"><i class="fas fa-user"></i></div>
+                                <div class="name">Priya Sharma</div>
+                            </div>
+                        </div>
+
+                        <div class="live-controls">
+                            <div class="pages">
+                                <span class="arrow"><i class="fas fa-chevron-left" style="font-size:0.7rem;"></i></span>
+                                <span class="active">1</span>
+                                <span>2</span>
+                                <span>3</span>
+                                <span>4</span>
+                                <span class="arrow"><i class="fas fa-chevron-right" style="font-size:0.7rem;"></i></span>
+                            </div>
+                            <div class="btns">
+                                <button class="chat-btn" title="Back to chat" onclick="switchChatTab('chat', document.querySelectorAll('.chat-inner-tabs a')[0])">
+                                    <i class="fas fa-comment"></i>
+                                </button>
+                                <button class="end-btn" title="Leave voice chat" onclick="leaveVoice()">
+                                    <i class="fas fa-phone-slash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- ========== RIGHT: ACTIONS ========== -->
+        <aside class="player-actions">
+            <div class="action-btn" onclick="openResourcesModal()">
+                <i class="fas fa-file-alt"></i>
+                <span>Resources</span>
+            </div>
+            <div class="action-btn" id="lbActionBtn" onclick="showLeaderboard()">
+                <i class="fas fa-chart-bar"></i>
+                <span>Leaderboard</span>
+            </div>
+            <div class="action-btn" id="chatActionBtn" onclick="showChat()">
+                <i class="fas fa-users"></i>
+                <span>Ask in Group</span>
+            </div>
+        </aside>
+    </div>
+
+    <!-- ===== RESOURCES MODAL ===== -->
+    <div class="modal-overlay" id="resourcesModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Course Resources</h3>
+                <button class="modal-close" onclick="closeResourcesModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="resource-item" onclick="showToast('Opening PDF...')">
+                    <i class="fas fa-file-pdf"></i>
+                    <div class="res-info"><h4>Lesson Slides (PDF)</h4><span>2.4 MB</span></div>
+                    <i class="fas fa-download download"></i>
+                </div>
+                <div class="resource-item" onclick="showToast('Opening Figma file...')">
+                    <i class="fas fa-file-image"></i>
+                    <div class="res-info"><h4>Wireframe Template (Figma)</h4><span>Open in browser</span></div>
+                    <i class="fas fa-external-link-alt download"></i>
+                </div>
+                <div class="resource-item" onclick="showToast('Opening ZIP...')">
+                    <i class="fas fa-file-archive"></i>
+                    <div class="res-info"><h4>Exercise Files (ZIP)</h4><span>5.1 MB</span></div>
+                    <i class="fas fa-download download"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TOAST ===== -->
+    <div class="toast" id="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastMsg">Done</span>
+    </div>
+
+    <script>
+        /* =====================================================
+           LESSON DATA
+           ===================================================== */
+        const lessons = [
+            { title: "Introduction to UI/UX", desc: "In this lesson, we explore what UI/UX design is and why it matters for building great products." },
+            { title: "Buttons & Inputs", desc: "In this module, we'll explore the basics of UI/UX design and understand the core principles of interactive elements." },
+            { title: "Forms & Validation", desc: "Learn how to design accessible forms and provide meaningful validation feedback to users." },
+            { title: "Low-Fidelity Sketching", desc: "Start with pencil and paper — the fastest way to iterate on layout ideas." },
+            { title: "Grids & Layout", desc: "Understand how grid systems create visual rhythm and make alignment effortless." },
+            { title: "Digital Wireframing", desc: "Move from paper to tools like Figma and build clickable wireframes." },
+            { title: "Prototyping Basics", desc: "Learn how to link screens together and create realistic interactions." },
+            { title: "Usability Testing", desc: "Watch real users interact with your prototype and learn from their behavior." }
+        ];
+
+        let currentLesson = 1;
+
+        /* ===== MODULE COLLAPSE / EXPAND ===== */
+        function toggleModule(id) {
+            document.getElementById(id).classList.toggle('collapsed');
+        }
+
+        /* ===== SELECT LESSON ===== */
+        function selectLesson(index, el) {
+            currentLesson = index;
+
+            document.querySelectorAll('.lesson-item').forEach(item => {
+                item.classList.remove('active');
+                const icon = item.querySelector('i');
+                if (!icon.classList.contains('check')) icon.className = 'far fa-circle circle';
+            });
+
+            el.classList.add('active');
+            const selIcon = el.querySelector('i');
+            if (!selIcon.classList.contains('check')) selIcon.className = 'fas fa-play-circle play';
+
+            document.getElementById('lessonTitle').textContent = lessons[index].title;
+            document.getElementById('lessonDesc').textContent = lessons[index].desc;
+
+            const parent = el.closest('.module-group');
+            if (parent && parent.classList.contains('collapsed')) parent.classList.remove('collapsed');
+
+            hideSubView();
+            updateNavButtons();
+            showToast(`Loaded: ${lessons[index].title}`);
+        }
+
+        /* ===== NEXT / PREVIOUS ===== */
+        function nextLesson() {
+            if (currentLesson < lessons.length - 1) {
+                currentLesson++;
+                activateLessonByIndex(currentLesson);
+            }
+        }
+        function prevLesson() {
+            if (currentLesson > 0) {
+                currentLesson--;
+                activateLessonByIndex(currentLesson);
+            }
+        }
+        function activateLessonByIndex(index) {
+            const target = document.querySelector(`.lesson-item[data-index="${index}"]`);
+            if (target) selectLesson(index, target);
+        }
+        function updateNavButtons() {
+            document.getElementById('prevBtn').disabled = (currentLesson === 0);
+            document.getElementById('nextBtn').disabled = (currentLesson === lessons.length - 1);
+        }
+
+        /* ===== VIDEO ===== */
+        let isPlaying = false;
+        function toggleVideo() {
+            isPlaying = !isPlaying;
+            const overlay = document.getElementById('videoOverlay');
+            const icon = document.getElementById('playIcon');
+            if (isPlaying) {
+                overlay.classList.add('playing');
+                icon.className = 'fas fa-pause';
+                showToast('Playing video...');
+            } else {
+                overlay.classList.remove('playing');
+                icon.className = 'fas fa-play';
+            }
+        }
+
+        /* ===== PLAYER TABS ===== */
+        function switchTab(tab, el) {
+            document.querySelectorAll('.player-tabs a').forEach(a => a.classList.remove('active'));
+            el.classList.add('active');
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+        }
+
+        /* =====================================================
+           SUB-VIEW MANAGEMENT (Main / Leaderboard / Chat)
+           ===================================================== */
+        function hideAllSubViews() {
+            document.getElementById('mainView').classList.add('hidden');
+            document.getElementById('leaderboardView').classList.remove('active');
+            document.getElementById('chatView').classList.remove('active');
+            document.getElementById('lbActionBtn').classList.remove('active');
+            document.getElementById('chatActionBtn').classList.remove('active');
+        }
+        function hideSubView() {
+            document.getElementById('mainView').classList.remove('hidden');
+            document.getElementById('leaderboardView').classList.remove('active');
+            document.getElementById('chatView').classList.remove('active');
+            document.getElementById('lbActionBtn').classList.remove('active');
+            document.getElementById('chatActionBtn').classList.remove('active');
+        }
+
+        /* ===== LEADERBOARD ===== */
+        function showLeaderboard() {
+            hideAllSubViews();
+            document.getElementById('leaderboardView').classList.add('active');
+            document.getElementById('lbActionBtn').classList.add('active');
+            showToast('Showing course leaderboard');
+        }
+
+        /* ===== CHAT (Ask in Group) ===== */
+        function showChat() {
+            hideAllSubViews();
+            document.getElementById('chatView').classList.add('active');
+            document.getElementById('chatActionBtn').classList.add('active');
+            // Default to chat tab
+            switchChatTab('chat', document.querySelectorAll('.chat-inner-tabs a')[0]);
+            const msgs = document.getElementById('chatMessages');
+            if (msgs) msgs.scrollTop = msgs.scrollHeight;
+            showToast('Opening group chat');
+        }
+
+        /* ===== INNER TABS: Chat / Voice Chat ===== */
+        function switchChatTab(tab, el) {
+            document.querySelectorAll('.chat-inner-tabs a').forEach(a => a.classList.remove('active'));
+            if (el) el.classList.add('active');
+            document.querySelectorAll('.chat-panel').forEach(p => p.classList.remove('active'));
+            document.getElementById('panel-' + tab).classList.add('active');
+
+            if (tab === 'chat') {
+                const msgs = document.getElementById('chatMessages');
+                if (msgs) msgs.scrollTop = msgs.scrollHeight;
+            }
+            if (tab === 'voice') {
+                showToast('Joining voice chat...');
+            }
+        }
+
+        /* ===== LEAVE VOICE ===== */
+        function leaveVoice() {
+            showToast('Left voice chat');
+            switchChatTab('chat', document.querySelectorAll('.chat-inner-tabs a')[0]);
+        }
+
+        /* ===== SEND CHAT MESSAGE ===== */
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const container = document.getElementById('chatMessages');
+            const msg = document.createElement('div');
+            msg.className = 'chat-msg self';
+            msg.innerHTML = `
+                <div class="chat-avatar">PS</div>
+                <div>
+                    <div class="chat-meta">You · just now</div>
+                    <div class="chat-bubble">${escapeHtml(text)}</div>
+                </div>
+            `;
+            container.appendChild(msg);
+            input.value = '';
+            container.scrollTop = container.scrollHeight;
+        }
+        function escapeHtml(s) {
+            return s.replace(/[&<>"']/g, c => ({
+                '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+            }[c]));
+        }
+
+        /* ===== RESOURCES MODAL ===== */
+        function openResourcesModal() {
+            document.getElementById('resourcesModal').classList.add('open');
+        }
+        function closeResourcesModal() {
+            document.getElementById('resourcesModal').classList.remove('open');
+        }
+        document.getElementById('resourcesModal').addEventListener('click', function(e) {
+            if (e.target === this) closeResourcesModal();
+        });
+
+        /* ===== TOAST ===== */
+        let toastTimeout;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => toast.classList.remove('show'), 2200);
+        }
+
+        /* ===== INIT ===== */
+        updateNavButtons();
+    </script>
+</body>
+</html>

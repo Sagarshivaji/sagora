@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sagora · My Learning</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* ===== RESET & BASE ===== */
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background:#F8FAFC; color:#1E293B; line-height:1.5; }
+
+        /* ===== COLOR PALETTE ===== */
+        :root {
+            --primary:#2563EB;
+            --primary-light:#DBEAFE;
+            --neutral-bg:#F8FAFC;
+            --neutral-card:#FFFFFF;
+            --neutral-border:#E2E8F0;
+            --text-main:#1E293B;
+            --text-muted:#64748B;
+            --success:#10B981;
+            --warning:#F59E0B;
+            --radius-md:12px;
+            --radius-sm:8px;
+            --shadow-sm:0 1px 3px rgba(0,0,0,0.04);
+            --shadow-md:0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        h1,h2,h3,h4 { font-weight:600; letter-spacing:-0.02em; }
+        a { text-decoration:none; color:var(--primary); }
+        button { cursor:pointer; font-family:inherit; }
+
+        /* ===== NAVBAR (matches Explore page) ===== */
+        .navbar {
+            display:flex; align-items:center; justify-content:space-between;
+            background:#FFFFFF; padding:16px 40px;
+            border-bottom:1px solid var(--neutral-border);
+            position:sticky; top:0; z-index:100;
+        }
+        .nav-left { display:flex; align-items:center; gap:40px; }
+        .logo { font-weight:700; font-size:1.6rem; color:var(--primary); letter-spacing:-0.5px; }
+        .nav-links { display:flex; gap:28px; }
+        .nav-links a {
+            color:var(--text-muted); font-weight:500; font-size:0.95rem;
+            padding:4px 0; transition:color 0.2s; cursor:pointer;
+            border-bottom:2px solid transparent;
+        }
+        .nav-links a.active { color:var(--primary); border-bottom-color:var(--primary); }
+        .nav-links a:hover { color:var(--primary); }
+        .nav-search {
+            display:flex; align-items:center; background:var(--neutral-bg);
+            border:1px solid var(--neutral-border); border-radius:40px; padding:8px 18px;
+            width:340px; gap:10px;
+        }
+        .nav-search i { color:var(--text-muted); font-size:0.9rem; }
+        .nav-search input { border:none; background:transparent; outline:none; font-size:0.9rem; width:100%; color:var(--text-main); }
+        .nav-search input::placeholder { color:var(--text-muted); }
+        .nav-right { display:flex; align-items:center; gap:22px; }
+        .nav-right i { font-size:1.2rem; color:var(--text-main); cursor:pointer; transition:color 0.2s; }
+        .nav-right i:hover { color:var(--primary); }
+        .avatar {
+            width:36px; height:36px; background:#1E293B; color:white; border-radius:50%;
+            display:flex; align-items:center; justify-content:center;
+            font-weight:600; font-size:0.9rem; cursor:pointer;
+        }
+
+        /* ===== PAGE CONTAINER ===== */
+        .container { max-width:1280px; margin:0 auto; padding:32px 40px 60px; }
+
+        /* ===== WELCOME BANNER ===== */
+        .welcome-banner {
+            background:linear-gradient(135deg,#1E293B 0%,#334155 100%);
+            border-radius:var(--radius-md); padding:32px 40px; color:white;
+            margin-bottom:28px; display:flex; justify-content:space-between; align-items:center;
+            box-shadow:var(--shadow-md);
+        }
+        .welcome-banner h1 { font-size:1.8rem; margin-bottom:6px; }
+        .welcome-banner p { color:#CBD5E1; font-size:0.95rem; max-width:500px; }
+        .banner-stats { display:flex; gap:40px; }
+        .banner-stat { text-align:center; }
+        .banner-stat .number { font-size:1.8rem; font-weight:700; color:white; line-height:1.2; }
+        .banner-stat .label { font-size:0.75rem; text-transform:uppercase; letter-spacing:0.5px; color:#94A3B8; }
+
+        /* ===== STATS GRID ===== */
+        .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:20px; margin-bottom:32px; }
+        .stat-card {
+            background:var(--neutral-card); border:1px solid var(--neutral-border);
+            border-radius:var(--radius-md); padding:20px 24px; display:flex; flex-direction:column;
+            box-shadow:var(--shadow-sm);
+        }
+        .stat-card .stat-icon {
+            width:40px; height:40px; background:var(--primary-light); border-radius:50%;
+            display:flex; align-items:center; justify-content:center; color:var(--primary);
+            font-size:1.1rem; margin-bottom:12px;
+        }
+        .stat-card .stat-value { font-size:1.6rem; font-weight:700; color:var(--text-main); line-height:1.2; }
+        .stat-card .stat-label { font-size:0.85rem; color:var(--text-muted); }
+        .stat-card .stat-trend { font-size:0.75rem; color:var(--success); margin-top:4px; font-weight:500; }
+
+        /* ===== CONTENT GRID ===== */
+        .content-grid { display:grid; grid-template-columns:2fr 1fr; gap:24px; margin-bottom:24px; }
+
+        /* ===== LEARNING PATH ===== */
+        .learning-path {
+            background:var(--neutral-card); border-radius:var(--radius-md);
+            border:1px solid var(--neutral-border); padding:24px; box-shadow:var(--shadow-sm);
+        }
+        .section-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+        .section-header h2 { font-size:1.2rem; }
+        .section-header a { font-size:0.85rem; font-weight:500; }
+        .course-item { display:flex; align-items:center; gap:16px; padding:16px 0; border-bottom:1px solid var(--neutral-border); }
+        .course-item:last-child { border-bottom:none; padding-bottom:0; }
+        .course-thumb {
+            width:72px; height:72px; border-radius:var(--radius-sm);
+            background:var(--primary-light); display:flex; align-items:center;
+            justify-content:center; color:var(--primary); font-size:1.5rem; flex-shrink:0;
+        }
+        .course-info { flex:1; }
+        .course-info h3 { font-size:1rem; margin-bottom:4px; }
+        .course-info .meta { font-size:0.8rem; color:var(--text-muted); margin-bottom:8px; }
+        .progress-bar { width:100%; height:6px; background:var(--neutral-border); border-radius:10px; overflow:hidden; margin-bottom:4px; }
+        .progress-fill { height:100%; background:var(--primary); border-radius:10px; width:45%; }
+        .progress-fill.success { background:var(--success); }
+        .progress-text { font-size:0.75rem; color:var(--text-muted); }
+        .btn-continue {
+            background:var(--primary); color:white; border:none; padding:8px 20px;
+            border-radius:40px; font-weight:500; font-size:0.85rem; cursor:pointer;
+            transition:background 0.2s; white-space:nowrap;
+        }
+        .btn-continue:hover { background:#1D4ED8; }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar { display:flex; flex-direction:column; gap:24px; }
+        .card {
+            background:var(--neutral-card); border-radius:var(--radius-md);
+            border:1px solid var(--neutral-border); padding:20px; box-shadow:var(--shadow-sm);
+        }
+        .card h2 { font-size:1.1rem; margin-bottom:16px; }
+        .recommendation-item { display:flex; gap:12px; padding:12px 0; border-bottom:1px solid var(--neutral-border); }
+        .recommendation-item:last-child { border-bottom:none; padding-bottom:0; }
+        .rec-icon {
+            width:40px; height:40px; background:var(--primary-light); border-radius:50%;
+            display:flex; align-items:center; justify-content:center; color:var(--primary);
+            font-size:1rem; flex-shrink:0;
+        }
+        .rec-info h4 { font-size:0.9rem; margin-bottom:2px; }
+        .rec-info p { font-size:0.75rem; color:var(--text-muted); }
+        .rec-info .tag { display:inline-block; font-size:0.65rem; background:var(--primary-light); color:var(--primary); padding:2px 8px; border-radius:20px; font-weight:500; margin-top:4px; }
+        .quick-study-list { display:flex; flex-direction:column; gap:10px; }
+        .quick-item {
+            display:flex; align-items:center; gap:12px; padding:10px 12px;
+            background:var(--neutral-bg); border-radius:var(--radius-sm);
+            border:1px solid var(--neutral-border); cursor:pointer; transition:background 0.2s;
+        }
+        .quick-item:hover { background:var(--primary-light); }
+        .quick-item i { color:var(--primary); font-size:1rem; width:20px; text-align:center; }
+        .quick-item span { font-size:0.85rem; font-weight:500; }
+        .quick-item .duration { margin-left:auto; font-size:0.7rem; color:var(--text-muted); background:var(--neutral-card); padding:2px 8px; border-radius:20px; }
+        .insights-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:8px; }
+        .insight-item { background:var(--neutral-bg); border-radius:var(--radius-sm); padding:12px; }
+        .insight-item .label { font-size:0.75rem; color:var(--text-muted); margin-bottom:4px; }
+        .insight-item .value { font-size:1.1rem; font-weight:600; }
+        .insight-item .sub { font-size:0.7rem; color:var(--text-muted); }
+
+        /* ===== BOTTOM GRID ===== */
+        .bottom-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-top:24px; }
+        .achievement-list { display:flex; gap:12px; flex-wrap:wrap; margin-top:8px; }
+        .badge {
+            display:flex; flex-direction:column; align-items:center; gap:4px;
+            background:var(--neutral-bg); border:1px solid var(--neutral-border);
+            border-radius:var(--radius-sm); padding:12px 16px; min-width:80px; transition:transform 0.2s;
+        }
+        .badge:hover { transform:translateY(-2px); }
+        .badge i { font-size:1.4rem; color:var(--warning); }
+        .badge span { font-size:0.65rem; color:var(--text-muted); text-align:center; }
+        .quote-box {
+            background:var(--primary-light); border-radius:var(--radius-sm);
+            padding:16px; display:flex; align-items:center; gap:12px; margin-top:12px;
+        }
+        .quote-box i { color:var(--primary); font-size:1.5rem; }
+        .quote-box p { font-size:0.9rem; font-style:italic; color:var(--text-main); }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width:1024px) {
+            .stats-grid { grid-template-columns:repeat(2,1fr); }
+            .content-grid { grid-template-columns:1fr; }
+            .bottom-grid { grid-template-columns:1fr; }
+            .welcome-banner { flex-direction:column; align-items:flex-start; gap:20px; }
+            .banner-stats { width:100%; justify-content:space-around; }
+            .container { padding:24px 24px 40px; }
+        }
+        @media (max-width:768px) {
+            .navbar { padding:12px 20px; flex-wrap:wrap; gap:12px; }
+            .nav-left { gap:20px; }
+            .nav-search { width:100%; order:3; }
+            .stats-grid { grid-template-columns:1fr 1fr; }
+            .insights-grid { grid-template-columns:1fr; }
+            .welcome-banner h1 { font-size:1.4rem; }
+            .banner-stat .number { font-size:1.4rem; }
+            .container { padding:16px 16px 32px; }
+        }
+        button:focus-visible, a:focus-visible, input:focus-visible {
+            outline:2px solid var(--primary); outline-offset:2px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== NAVBAR ===== -->
+    <nav class="navbar">
+        <div class="nav-left">
+            <div class="logo">SAGORA</div>
+            <div class="nav-links">
+                <a href="index.html">Explore</a>
+                <a href="my-learning.html" class="active">My learning</a>
+            </div>
+        </div>
+        <div class="nav-search">
+            <i class="fas fa-search"></i>
+            <input type="text" placeholder="Search courses, topics...">
+        </div>
+        <div class="nav-right">
+            <i class="fas fa-trophy" title="Leaderboard"></i>
+            <i class="fas fa-question-circle" title="Help"></i>
+            <i class="fas fa-bell" title="Notifications"></i>
+            <div class="avatar">PS</div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- ===== WELCOME BANNER ===== -->
+        <div class="welcome-banner">
+            <div>
+                <h1>Keep going, Priya! 🎯</h1>
+                <p>You’re 45% through UI/UX Design. Just 2 more modules to earn your certificate.</p>
+            </div>
+            <div class="banner-stats">
+                <div class="banner-stat"><div class="number">4</div><div class="label">Courses</div></div>
+                <div class="banner-stat"><div class="number">12</div><div class="label">Badges</div></div>
+                <div class="banner-stat"><div class="number">7</div><div class="label">Day streak</div></div>
+            </div>
+        </div>
+
+        <!-- ===== STATS GRID ===== -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-book-open"></i></div>
+                <div class="stat-value">4</div>
+                <div class="stat-label">Courses enrolled</div>
+                <div class="stat-trend">↑ 1 this month</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-value">2</div>
+                <div class="stat-label">Courses completed</div>
+                <div class="stat-trend">50% completion rate</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                <div class="stat-value">18h</div>
+                <div class="stat-label">Learning time</div>
+                <div class="stat-trend">Top 20% this week</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+                <div class="stat-value">86%</div>
+                <div class="stat-label">Avg. quiz score</div>
+                <div class="stat-trend">↑ 4% improvement</div>
+            </div>
+        </div>
+
+        <!-- ===== MAIN CONTENT GRID ===== -->
+        <div class="content-grid">
+            <!-- LEFT: Learning Path Overview -->
+            <div class="learning-path">
+                <div class="section-header">
+                    <h2>📚 Your learning path</h2>
+                    <a href="#">View all →</a>
+                </div>
+
+                <!-- Course 1 -->
+                <div class="course-item">
+                    <div class="course-thumb"><i class="fas fa-paint-brush"></i></div>
+                    <div class="course-info">
+                        <h3>UI/UX Design Fundamentals</h3>
+                        <div class="meta">Module 2 of 4 · 45% complete</div>
+                        <div class="progress-bar"><div class="progress-fill" style="width:45%"></div></div>
+                        <div class="progress-text">Next: Wireframing basics</div>
+                    </div>
+                    
+                <a href="course.html" class="btn-continue">Continue</a></button>
+                </div>
+
+                <!-- Course 2 -->
+                <div class="course-item">
+                    <div class="course-thumb"><i class="fas fa-code"></i></div>
+                    <div class="course-info">
+                        <h3>Frontend Development with React</h3>
+                        <div class="meta">Module 1 of 6 · 20% complete</div>
+                        <div class="progress-bar"><div class="progress-fill" style="width:20%"></div></div>
+                        <div class="progress-text">Next: Components & Props</div>
+                    </div>
+                    <button class="btn-continue">Continue</button>
+                </div>
+
+                <!-- Course 3 -->
+                <div class="course-item">
+                    <div class="course-thumb"><i class="fas fa-chart-pie"></i></div>
+                    <div class="course-info">
+                        <h3>Data Analytics Essentials</h3>
+                        <div class="meta">Module 3 of 3 · 80% complete</div>
+                        <div class="progress-bar"><div class="progress-fill success" style="width:80%"></div></div>
+                        <div class="progress-text">Next: Final project</div>
+                    </div>
+                    <button class="btn-continue">Continue</button>
+                </div>
+            </div>
+
+            <!-- RIGHT: Sidebar (Recommendations + Quick Study + Insights) -->
+            <div class="sidebar">
+                <!-- Personalized Recommendations -->
+                <div class="card">
+                    <h2>🎯 Recommended for you</h2>
+                    <div class="recommendation-item">
+                        <div class="rec-icon"><i class="fas fa-clock"></i></div>
+                        <div class="rec-info">
+                            <h4>Quick 15-min review</h4>
+                            <p>Revisit color theory basics</p>
+                            <span class="tag">Based on quiz mistakes</span>
+                        </div>
+                    </div>
+                    <div class="recommendation-item">
+                        <div class="rec-icon"><i class="fas fa-video"></i></div>
+                        <div class="rec-info">
+                            <h4>Watch: User research intro</h4>
+                            <p>5 min · fits your schedule</p>
+                            <span class="tag">Next in path</span>
+                        </div>
+                    </div>
+                    <div class="recommendation-item">
+                        <div class="rec-icon"><i class="fas fa-pencil-alt"></i></div>
+                        <div class="rec-info">
+                            <h4>Practice quiz: Wireframing</h4>
+                            <p>10 questions · ~8 min</p>
+                            <span class="tag">Strengthen skill</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Study Options -->
+                <div class="card">
+                    <h2>⚡ Quick study</h2>
+                    <div class="quick-study-list">
+                        <div class="quick-item"><i class="fas fa-play-circle"></i><span>5-min concept video</span><span class="duration">5 min</span></div>
+                        <div class="quick-item"><i class="fas fa-file-alt"></i><span>Flashcard review</span><span class="duration">3 min</span></div>
+                        <div class="quick-item"><i class="fas fa-question-circle"></i><span>Quick quiz</span><span class="duration">7 min</span></div>
+                        <div class="quick-item"><i class="fas fa-bookmark"></i><span>Read summary notes</span><span class="duration">4 min</span></div>
+                    </div>
+                </div>
+
+                <!-- Performance Insights -->
+                <div class="card">
+                    <h2>📊 Performance insights</h2>
+                    <div class="insights-grid">
+                        <div class="insight-item"><div class="label">Avg. quiz score</div><div class="value">86%</div><div class="sub">↑ 4% this month</div></div>
+                        <div class="insight-item"><div class="label">Strongest topic</div><div class="value">Wireframing</div><div class="sub">92% accuracy</div></div>
+                        <div class="insight-item"><div class="label">Needs review</div><div class="value">Color theory</div><div class="sub">68% accuracy</div></div>
+                        <div class="insight-item"><div class="label">Completion rate</div><div class="value">78%</div><div class="sub">On track</div></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== BOTTOM ROW: Motivation & Achievements ===== -->
+        <div class="bottom-grid">
+            <!-- Achievements -->
+            <div class="card">
+                <div class="section-header">
+                    <h2>🏅 Your achievements</h2>
+                    <a href="#">See all</a>
+                </div>
+                <div class="achievement-list">
+                    <div class="badge"><i class="fas fa-fire"></i><span>7-day streak</span></div>
+                    <div class="badge"><i class="fas fa-star"></i><span>Quiz master</span></div>
+                    <div class="badge"><i class="fas fa-rocket"></i><span>Fast learner</span></div>
+                    <div class="badge"><i class="fas fa-medal"></i><span>Top 20%</span></div>
+                </div>
+                <div class="quote-box">
+                    <i class="fas fa-quote-left"></i>
+                    <p>“You’ve learned more this week than 80% of learners. Keep it up!”</p>
+                </div>
+            </div>
+
+            <!-- Learning Coach / Motivation -->
+            <div class="card">
+                <h2>💬 Learning coach</h2>
+                <div class="recommendation-item" style="border-bottom:none; padding-top:0;">
+                    <div class="rec-icon" style="background:var(--warning); color:white;"><i class="fas fa-lightbulb"></i></div>
+                    <div class="rec-info">
+                        <h4>Tip: Use the 2-minute rule</h4>
+                        <p>Start with just 2 minutes of a quick study item — momentum will follow.</p>
+                    </div>
+                </div>
+                <div class="recommendation-item" style="border-bottom:none;">
+                    <div class="rec-icon" style="background:var(--success); color:white;"><i class="fas fa-trophy"></i></div>
+                    <div class="rec-info">
+                        <h4>You’re 2 quizzes away from a new badge!</h4>
+                        <p>Complete “Wireframing quiz” and “Color theory quiz” to unlock.</p>
+                    </div>
+                </div>
+                <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--neutral-border);">
+                    <p class="text-sm" style="text-align:center;">🎯 Set a goal for this week? <a href="#" style="font-weight:500;">Set target →</a></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>
